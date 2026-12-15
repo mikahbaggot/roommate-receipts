@@ -1,14 +1,15 @@
 import Link from "next/link";
 import ContributionChart from "@/components/ContributionChart";
 import RecommendationCard from "@/components/RecommendationCard";
-import { Card, EmptyState, Stat, StatusBadge } from "@/components/ui";
+import { Card, DueBadge, EmptyState, PaymentBadge, Stat } from "@/components/ui";
 import {
+  SPLIT_LABELS,
   billStatus,
+  billSummary,
   billsInMonth,
   contributions,
   dueLabel,
   recommendNextBuyer,
-  shareLabel,
   sumCents,
 } from "@/lib/calc";
 import { loadHouseholdData } from "@/lib/data";
@@ -19,20 +20,20 @@ export default async function DashboardPage() {
   const today = todayISO();
   const month = formatMonth(today);
 
-  const active = roommates.filter((r) => r.is_active);
-  const nameOf = new Map(roommates.map((r) => [r.id, r.name]));
-
   const monthBills = billsInMonth(bills, today);
   const monthTotal = sumCents(monthBills, (b) => b.amount_cents);
-  const monthPaid = monthBills.filter((b) => b.is_paid).length;
+  const monthFullyPaid = monthBills.filter((b) => billSummary(b).status === "paid").length;
+  const monthRemaining = sumCents(monthBills.map(billSummary), (s) => s.remainingCents);
 
   const purchaseTotal = sumCents(purchases, (p) => p.cost_cents);
   const monthPurchases = purchases.filter((p) => p.purchase_date.slice(0, 7) === today.slice(0, 7));
 
-  const unpaid = bills.filter((b) => !b.is_paid); // already sorted by due date
-  const unpaidTotal = sumCents(unpaid, (b) => b.amount_cents);
+  // Bills not fully paid yet (already sorted by due date).
+  const unpaid = bills.filter((b) => billSummary(b).status !== "paid");
+  const unpaidTotal = sumCents(unpaid.map(billSummary), (s) => s.remainingCents);
   const upcoming = unpaid.slice(0, 6);
 
+  // Only household purchases count toward whose turn it is (never bills).
   const recommendation = recommendNextBuyer(roommates, purchases);
   // Show current roommates, plus former ones who still have purchases.
   const chartData = contributions(roommates, purchases, []).filter(
@@ -58,7 +59,7 @@ export default async function DashboardPage() {
           note={
             monthBills.length === 0
               ? "No bills due this month"
-              : `${monthPaid} of ${monthBills.length} paid · ${shareLabel(monthTotal, active.length)}`
+              : `${monthFullyPaid} of ${monthBills.length} fully paid · ${formatCents(monthRemaining)} left`
           }
         />
         <Stat
@@ -99,24 +100,29 @@ export default async function DashboardPage() {
             />
           ) : (
             <ul className="divide-y divide-berry-100">
-              {upcoming.map((bill) => (
-                <li key={bill.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-stone-900">{bill.name}</p>
-                    <p className="text-sm text-stone-500">
-                      {dueLabel(bill, today)}
-                      {bill.responsible_roommate_id &&
-                        ` · ${nameOf.get(bill.responsible_roommate_id) ?? "Unknown"} pays`}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="font-semibold tabular-nums text-stone-900">
-                      {formatCents(bill.amount_cents)}
-                    </span>
-                    <StatusBadge status={billStatus(bill, today)} />
-                  </div>
-                </li>
-              ))}
+              {upcoming.map((bill) => {
+                const summary = billSummary(bill);
+                return (
+                  <li key={bill.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-2 font-medium text-stone-900">
+                        <span className="truncate">{bill.name}</span>
+                        <DueBadge status={billStatus(bill, today)} />
+                      </p>
+                      <p className="text-sm text-stone-500">
+                        {dueLabel(bill, today)} · {SPLIT_LABELS[bill.split_type]}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="font-semibold tabular-nums text-stone-900">
+                        {formatCents(summary.remainingCents)}
+                        <span className="font-normal text-stone-500"> left</span>
+                      </span>
+                      <PaymentBadge status={summary.status} />
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Card>

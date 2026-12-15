@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { BillStatus } from "@/lib/calc";
+import type { BillStatus, PaymentStatus } from "@/lib/calc";
 
 // Shared Tailwind class strings so every page looks consistent.
 export const btn = {
@@ -125,6 +125,30 @@ export function StatusBadge({ status }: { status: BillStatus }) {
       {s.label}
     </span>
   );
+}
+
+const paymentStyles: Record<PaymentStatus, { label: string; className: string }> = {
+  paid: { label: "✓ Paid", className: "bg-berry-100 text-berry-800" },
+  partial: { label: "Partially paid", className: "bg-white text-berry-700 ring-1 ring-berry-400" },
+  unpaid: { label: "Unpaid", className: "bg-stone-100 text-stone-700" },
+};
+
+// Overall bill status: Unpaid, Partially paid, or Paid.
+export function PaymentBadge({ status }: { status: PaymentStatus }) {
+  const s = paymentStyles[status];
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.className}`}
+    >
+      {s.label}
+    </span>
+  );
+}
+
+// Only shown when a bill still needs paying and is overdue or due within a week.
+export function DueBadge({ status }: { status: BillStatus }) {
+  if (status !== "overdue" && status !== "due-soon") return null;
+  return <StatusBadge status={status} />;
 }
 
 export function Badge({ children }: { children: ReactNode }) {

@@ -65,7 +65,7 @@ export function HouseholdNameForm({ name }: { name: string }) {
 }
 
 export function RoommateRow({ contribution }: { contribution: Contribution }) {
-  const { roommate, purchaseCents, purchaseCount, billCents, billCount } = contribution;
+  const { roommate, purchaseCents, purchaseCount, billCents, billPaidCents, billCount } = contribution;
   const [editing, setEditing] = useState(false);
   const { onSubmit, error, pending } = useActionForm(
     (formData) => updateRoommate(roommate.id, formData),
@@ -122,8 +122,14 @@ export function RoommateRow({ contribution }: { contribution: Contribution }) {
             purchases ({purchaseCount})
           </p>
           <p className="text-sm text-stone-500">
-            Responsible for {billCount} bill{billCount === 1 ? "" : "s"} (
-            <span className="tabular-nums">{formatCents(billCents)}</span>)
+            {billCount === 0 ? (
+              "No bill shares yet"
+            ) : (
+              <>
+                Bill shares: <span className="tabular-nums">{formatCents(billCents)}</span> (
+                <span className="tabular-nums">{formatCents(billPaidCents)}</span> paid)
+              </>
+            )}
           </p>
         </div>
       </div>

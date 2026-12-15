@@ -14,7 +14,7 @@ a fair "whose turn is it to buy next?" recommendation.
 | --- | --- |
 | **Dashboard** | Total bills this month, total household purchases, upcoming bills with paid/unpaid/overdue status, a contribution bar chart, and a big card showing whose turn it is to buy next. |
 | **Roommates** | Create a household, add, edit, and remove roommates. Removed roommates move to "Former roommates" (with a Restore button), so their history is kept. |
-| **Monthly Bills** | Add rent, utilities, Wi-Fi, Ring, Netflix, and so on, with amount, due date, and responsible roommate. Each bill shows the equal share per current roommate. Mark bills paid or unpaid, edit, or delete them. **Monthly** bills automatically create next month's copy when marked paid. |
+| **Monthly Bills** | Add rent, utilities, Wi-Fi, Ring, Netflix, and so on, with a total and due date. Choose how it's paid: **split equally** between the roommates you pick, a **custom split** (amounts must add up to the total), or **one person pays**. Each roommate's share has its own Paid/Unpaid status; each bill shows total, paid, remaining, and an overall status of Unpaid, Partially paid, or Paid. **Monthly** bills create next month's copy (everyone unpaid) once fully paid. |
 | **Household Purchases** | Log shared supplies (item, cost, date, who paid). Edit or delete them. Shows each roommate's total. |
 | **Next purchase** | The current roommate who has spent the **least on household purchases** (bills don't count) is recommended. Ties go to whoever bought something longest ago, then whoever joined first, then alphabetical order. The card explains why. |
 
@@ -34,7 +34,7 @@ No real payments, bank accounts, or Venmo are involved.
 app/
   page.tsx              Dashboard
   roommates/            Roommates page + forms
-  bills/                Monthly Bills page + forms
+  bills/                Monthly Bills page, bill form (3 payment types), per-roommate shares
   purchases/            Household Purchases page + forms
   login/                Log in / sign up
   setup/                "Create your household" (first visit)
@@ -45,6 +45,7 @@ lib/
   data.ts               Loads the household's data from Supabase
   format.ts             Money and date helpers
 supabase/schema.sql     Tables + security policies (run once in Supabase)
+supabase/migrations/    Later database updates (run each once, in order)
 proxy.ts                Sends logged-out visitors to /login
 ```
 
@@ -65,7 +66,8 @@ proxy.ts                Sends logged-out visitors to /login
 1. In the left sidebar, click **SQL Editor**, then **New query**.
 2. Open [`supabase/schema.sql`](supabase/schema.sql), copy **everything**, and paste it into the editor.
 3. Click **Run**. You should see "Success. No rows returned."
-4. Optional check: click **Table Editor** in the sidebar. You should see `households`, `roommates`, `bills`, and `purchases`.
+4. Click **New query** again, paste everything from [`supabase/migrations/002_bill_shares.sql`](supabase/migrations/002_bill_shares.sql), and click **Run**.
+5. Optional check: click **Table Editor** in the sidebar. You should see `households`, `roommates`, `bills`, `bill_shares`, and `purchases`.
 
 ### 3. Turn off email confirmation (simpler for a class project)
 

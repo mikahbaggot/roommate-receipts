@@ -129,3 +129,8 @@ create policy "Household owner manages purchases" on public.purchases
   for all to authenticated
   using (public.owns_household(household_id))
   with check (public.owns_household(household_id));
+
+-- ============================================================
+-- NEXT STEP: also run supabase/migrations/002_bill_shares.sql
+-- (adds per-roommate bill shares and payment types).
+-- ============================================================

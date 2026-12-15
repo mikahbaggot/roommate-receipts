@@ -24,8 +24,27 @@ export type Bill = {
   paid_at: string | null;
   is_recurring: boolean;
   rolled_over: boolean;
+  split_type: SplitType;
   created_at: string;
 };
+
+// How a bill is divided between roommates.
+//   equal      → split evenly between the roommates chosen
+//   custom     → each roommate owes an amount you type in
+//   individual → one roommate covers the whole bill
+export type SplitType = "equal" | "custom" | "individual";
+
+// One roommate's part of a bill, with its own paid/unpaid status.
+export type BillShare = {
+  id: string;
+  bill_id: string;
+  roommate_id: string;
+  amount_cents: number;
+  is_paid: boolean;
+  paid_at: string | null;
+};
+
+export type BillWithShares = Bill & { shares: BillShare[] };
 
 export type Purchase = {
   id: string;

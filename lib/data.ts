@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { isSupabaseConfigured } from "./supabase/config";
 import { createClient } from "./supabase/server";
-import type { Bill, Household, Purchase, Roommate } from "./types";
+import type { Bill, BillShare, BillWithShares, Household, Purchase, Roommate } from "./types";
 
 // The logged-in user's household, or a redirect to /login or /setup.
 // Row Level Security in Supabase also guarantees nobody can read another
@@ -34,17 +34,18 @@ export async function requireHousehold() {
 export async function loadHouseholdData() {
   const { supabase, household } = await requireHousehold();
 
-  const [roommates, bills, purchases] = await Promise.all([
+  const [roommates, bills, purchases, shares] = await Promise.all([
     supabase
       .from("roommates")
       .select("id, name, is_active, removed_at, created_at")
       .eq("household_id", household.id)
       .order("created_at")
+      .order("id") // same tie-break the database uses when splitting
       .overrideTypes<Roommate[], { merge: false }>(),
     supabase
       .from("bills")
       .select(
-        "id, name, amount_cents, due_date, responsible_roommate_id, is_paid, paid_at, is_recurring, rolled_over, created_at"
+        "id, name, amount_cents, due_date, responsible_roommate_id, is_paid, paid_at, is_recurring, rolled_over, split_type, created_at"
       )
       .eq("household_id", household.id)
       .order("due_date")
@@ -56,21 +57,42 @@ export async function loadHouseholdData() {
       .order("purchase_date", { ascending: false })
       .order("created_at", { ascending: false })
       .overrideTypes<Purchase[], { merge: false }>(),
+    supabase
+      .from("bill_shares")
+      .select("id, bill_id, roommate_id, amount_cents, is_paid, paid_at")
+      .eq("household_id", household.id)
+      .overrideTypes<BillShare[], { merge: false }>(),
   ]);
 
-  for (const result of [roommates, bills, purchases]) {
+  for (const result of [roommates, bills, purchases, shares]) {
     if (result.error) throw new Error(friendlyDbError(result.error.message));
   }
 
+  // Attach each bill's shares, listed in the order roommates joined.
+  const roommateList = roommates.data ?? [];
+  const joinOrder = new Map(roommateList.map((r, i) => [r.id, i]));
+  const shareList = (shares.data ?? []).sort(
+    (a, b) => (joinOrder.get(a.roommate_id) ?? 0) - (joinOrder.get(b.roommate_id) ?? 0)
+  );
+  const billsWithShares: BillWithShares[] = (bills.data ?? []).map((bill) => ({
+    ...bill,
+    shares: shareList.filter((s) => s.bill_id === bill.id),
+  }));
+
   return {
     household,
-    roommates: roommates.data ?? [],
-    bills: bills.data ?? [],
+    roommates: roommateList,
+    bills: billsWithShares,
+    shares: shareList,
     purchases: purchases.data ?? [],
   };
 }
 
 export function friendlyDbError(message: string): string {
+  if (/bill_shares|split_type|save_bill|set_share_paid|set_bill_paid/i.test(message) &&
+      /does not exist|Could not find/i.test(message)) {
+    return "The bill-splitting update hasn't been added to the database yet. Run supabase/migrations/002_bill_shares.sql in your Supabase project's SQL Editor.";
+  }
   if (/relation .* does not exist|Could not find the table/i.test(message)) {
     return "The database tables are missing. Run supabase/schema.sql in your Supabase project's SQL Editor.";
   }

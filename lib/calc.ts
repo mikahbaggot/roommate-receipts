@@ -2,7 +2,7 @@
 // easy to test and are shared by every page.
 
 import { daysBetween, formatCents, formatDate } from "./format";
-import type { Bill, Purchase, Roommate } from "./types";
+import type { Bill, BillShare, BillWithShares, Purchase, Roommate } from "./types";
 
 // ---------- Equal shares ----------
 
@@ -30,14 +30,16 @@ export type Contribution = {
   purchaseCents: number;
   purchaseCount: number;
   lastPurchaseDate: string | null;
-  billCents: number; // bills this roommate is responsible for
+  // Monthly bills (kept completely separate from purchases):
+  billCents: number; // total of this roommate's bill shares
+  billPaidCents: number; // how much of that they've paid
   billCount: number;
 };
 
 export function contributions(
   roommates: Roommate[],
   purchases: Purchase[],
-  bills: Bill[]
+  shares: BillShare[]
 ): Contribution[] {
   const byId = new Map<string, Contribution>(
     roommates.map((r) => [
@@ -48,6 +50,7 @@ export function contributions(
         purchaseCount: 0,
         lastPurchaseDate: null,
         billCents: 0,
+        billPaidCents: 0,
         billCount: 0,
       },
     ])
@@ -63,10 +66,11 @@ export function contributions(
     }
   }
 
-  for (const b of bills) {
-    const c = b.responsible_roommate_id && byId.get(b.responsible_roommate_id);
+  for (const s of shares) {
+    const c = byId.get(s.roommate_id);
     if (!c) continue;
-    c.billCents += b.amount_cents;
+    c.billCents += s.amount_cents;
+    if (s.is_paid) c.billPaidCents += s.amount_cents;
     c.billCount += 1;
   }
 
@@ -173,6 +177,42 @@ function joinNames(names: string[]): string {
 
 // ---------- Bills ----------
 
+// Overall payment status of a bill, based on its roommates' shares.
+export type PaymentStatus = "unpaid" | "partial" | "paid";
+
+export type BillSummary = {
+  totalCents: number;
+  paidCents: number;
+  remainingCents: number;
+  status: PaymentStatus;
+};
+
+export function billSummary(bill: BillWithShares): BillSummary {
+  const totalCents = bill.amount_cents;
+  if (bill.shares.length === 0) {
+    // Older bill with no one assigned: only the bill's own flag exists.
+    const paidCents = bill.is_paid ? totalCents : 0;
+    return {
+      totalCents,
+      paidCents,
+      remainingCents: totalCents - paidCents,
+      status: bill.is_paid ? "paid" : "unpaid",
+    };
+  }
+  const paidCents = sumCents(bill.shares.filter((s) => s.is_paid), (s) => s.amount_cents);
+  const remainingCents = sumCents(bill.shares.filter((s) => !s.is_paid), (s) => s.amount_cents);
+  const paidCount = bill.shares.filter((s) => s.is_paid).length;
+  const status: PaymentStatus =
+    paidCount === bill.shares.length ? "paid" : paidCount > 0 ? "partial" : "unpaid";
+  return { totalCents, paidCents, remainingCents, status };
+}
+
+export const SPLIT_LABELS: Record<BillWithShares["split_type"], string> = {
+  equal: "Split equally",
+  custom: "Custom split",
+  individual: "One person pays",
+};
+
 export type BillStatus = "paid" | "overdue" | "due-soon" | "upcoming";
 
 export function billStatus(bill: Bill, today: string): BillStatus {
@@ -196,7 +236,7 @@ export function dueLabel(bill: Bill, today: string): string {
 }
 
 // Bills whose due date is in the same month as `today` ("YYYY-MM").
-export function billsInMonth(bills: Bill[], today: string): Bill[] {
+export function billsInMonth<T extends Bill>(bills: T[], today: string): T[] {
   const month = today.slice(0, 7);
   return bills.filter((b) => b.due_date.slice(0, 7) === month);
 }

@@ -7,9 +7,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { friendlyDbError } from "@/lib/data";
-import { addOneMonth, isValidISODate, parseMoneyToCents } from "@/lib/format";
+import { formatCents, isValidISODate, parseMoneyToCents } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import type { ActionResult } from "@/lib/types";
+import type { ActionResult, SplitType } from "@/lib/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -172,9 +172,53 @@ export async function setRoommateActive(id: string, active: boolean): Promise<Ac
 
 // ---------- Bills ----------
 
+type ShareInput = { roommate_id: string; amount_cents?: number };
+
+// Reads the "who pays" part of the bill form into a list of shares.
+function readShares(
+  formData: FormData,
+  splitType: SplitType,
+  totalCents: number
+): ShareInput[] | ActionResult {
+  if (splitType === "individual") {
+    const id = readText(formData, "individual_roommate_id");
+    if (!checkId(id)) return fail("Choose the roommate who covers this bill.");
+    return [{ roommate_id: id }];
+  }
+
+  if (splitType === "equal") {
+    const ids = [...new Set(formData.getAll("equal_roommate_ids").map(String))].filter(checkId);
+    if (ids.length === 0) return fail("Choose at least one roommate to split this bill with.");
+    // The database works out the equal amounts.
+    return ids.map((id) => ({ roommate_id: id }));
+  }
+
+  // Custom: one "custom_<roommate id>" field per roommate.
+  const shares: ShareInput[] = [];
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith("custom_")) continue;
+    const id = key.slice("custom_".length);
+    const text = String(value).trim();
+    if (!checkId(id) || text === "") continue;
+    const cents = parseMoneyToCents(text);
+    if (cents === null) return fail("Enter each roommate's amount like 25.50.");
+    if (cents > 0) shares.push({ roommate_id: id, amount_cents: cents });
+  }
+  if (shares.length === 0) return fail("Enter how much at least one roommate owes.");
+  const sum = shares.reduce((total, s) => total + (s.amount_cents ?? 0), 0);
+  if (sum !== totalCents) {
+    const diff = Math.abs(totalCents - sum);
+    return fail(
+      `The custom amounts add up to ${formatCents(sum)}, but the bill is ${formatCents(totalCents)}. ` +
+        `${sum < totalCents ? "Add" : "Remove"} ${formatCents(diff)} so they match.`
+    );
+  }
+  return shares;
+}
+
 export async function saveBill(id: string | null, formData: FormData): Promise<ActionResult> {
   if (id !== null && !checkId(id)) return fail("Unknown bill.");
-  const { supabase, householdId } = await getContext();
+  const { supabase } = await getContext();
 
   const name = readText(formData, "name");
   if (!name) return fail("Enter the bill name (for example, Rent).");
@@ -187,64 +231,44 @@ export async function saveBill(id: string | null, formData: FormData): Promise<A
   const dueDate = readText(formData, "due_date");
   if (!isValidISODate(dueDate)) return fail("Pick a due date.");
 
-  const responsible = readText(formData, "responsible_roommate_id");
-  if (responsible && !checkId(responsible)) return fail("Pick a roommate from the list.");
+  const splitType = readText(formData, "split_type") as SplitType;
+  if (!["equal", "custom", "individual"].includes(splitType)) {
+    return fail("Choose how this bill is paid.");
+  }
 
-  const fields = {
-    name,
-    amount_cents: amount,
-    due_date: dueDate,
-    responsible_roommate_id: responsible || null,
-    is_recurring: formData.get("is_recurring") === "on",
-  };
+  const shares = readShares(formData, splitType, amount);
+  if (!Array.isArray(shares)) return shares;
 
-  const { error } =
-    id === null
-      ? await supabase.from("bills").insert({ ...fields, household_id: householdId })
-      : await supabase.from("bills").update(fields).eq("id", id).eq("household_id", householdId);
+  // One database call saves the bill and its shares together, so a bill can
+  // never end up half-saved.
+  const { error } = await supabase.rpc("save_bill", {
+    p_bill_id: id,
+    p_name: name,
+    p_amount_cents: amount,
+    p_due_date: dueDate,
+    p_is_recurring: formData.get("is_recurring") === "on",
+    p_split_type: splitType,
+    p_shares: shares,
+  });
   return error ? dbFail(error.message) : done();
 }
 
-// Marking a recurring bill paid also creates next month's copy (once).
+// Mark every roommate's share of a bill paid (or unpaid) at once.
+// A recurring bill creates next month's copy once it's fully paid.
 export async function setBillPaid(id: string, paid: boolean): Promise<ActionResult> {
   if (!checkId(id)) return fail("Unknown bill.");
-  const { supabase, householdId } = await getContext();
+  const { supabase } = await getContext();
+  const { error } = await supabase.rpc("set_bill_paid", { p_bill_id: id, p_paid: paid });
+  return error ? dbFail(error.message) : done();
+}
 
-  const { data: bill, error } = await supabase
-    .from("bills")
-    .update({ is_paid: paid, paid_at: paid ? new Date().toISOString() : null })
-    .eq("id", id)
-    .eq("household_id", householdId)
-    .select("name, amount_cents, due_date, responsible_roommate_id, is_recurring, rolled_over")
-    .single<{
-      name: string;
-      amount_cents: number;
-      due_date: string;
-      responsible_roommate_id: string | null;
-      is_recurring: boolean;
-      rolled_over: boolean;
-    }>();
-  if (error) return dbFail(error.message);
-
-  if (paid && bill.is_recurring && !bill.rolled_over) {
-    const { error: copyError } = await supabase.from("bills").insert({
-      household_id: householdId,
-      name: bill.name,
-      amount_cents: bill.amount_cents,
-      due_date: addOneMonth(bill.due_date),
-      responsible_roommate_id: bill.responsible_roommate_id,
-      is_recurring: true,
-    });
-    if (copyError) return dbFail(copyError.message);
-
-    await supabase
-      .from("bills")
-      .update({ rolled_over: true })
-      .eq("id", id)
-      .eq("household_id", householdId);
-  }
-
-  return done();
+// Mark one roommate's share paid or unpaid. The bill becomes "Paid" only when
+// every share is paid.
+export async function setSharePaid(shareId: string, paid: boolean): Promise<ActionResult> {
+  if (!checkId(shareId)) return fail("Unknown payment.");
+  const { supabase } = await getContext();
+  const { error } = await supabase.rpc("set_share_paid", { p_share_id: shareId, p_paid: paid });
+  return error ? dbFail(error.message) : done();
 }
 
 export async function deleteBill(id: string): Promise<ActionResult> {

@@ -7,8 +7,8 @@ import { AddRoommateForm, HouseholdNameForm, RoommateRow } from "./RoommateForms
 export const metadata: Metadata = { title: "Roommates" };
 
 export default async function RoommatesPage() {
-  const { household, roommates, bills, purchases } = await loadHouseholdData();
-  const all = contributions(roommates, purchases, bills);
+  const { household, roommates, shares, purchases } = await loadHouseholdData();
+  const all = contributions(roommates, purchases, shares);
   const current = all.filter((c) => c.roommate.is_active);
   const former = all.filter((c) => !c.roommate.is_active);
 
