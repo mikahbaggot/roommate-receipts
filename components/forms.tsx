@@ -50,9 +50,11 @@ export function ActionButton({
   confirmMessage,
   className = btn.subtle,
   pendingLabel,
+  disabled = false,
   children,
 }: {
   action: () => Promise<ActionResult>;
+  disabled?: boolean;
   confirmMessage?: string;
   className?: string;
   pendingLabel?: string;
@@ -63,7 +65,7 @@ export function ActionButton({
   return (
     <button
       type="button"
-      disabled={pending}
+      disabled={pending || disabled}
       className={className}
       onClick={() => {
         if (confirmMessage && !window.confirm(confirmMessage)) return;

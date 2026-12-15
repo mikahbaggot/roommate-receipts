@@ -16,6 +16,7 @@ a fair "whose turn is it to buy next?" recommendation.
 | **Roommates** | Create a household, add, edit, and remove roommates. Removed roommates move to "Former roommates" (with a Restore button), so their history is kept. |
 | **Monthly Bills** | Add rent, utilities, Wi-Fi, Ring, Netflix, and so on, with a total and due date. Choose how it's paid: **split equally** between the roommates you pick, a **custom split** (amounts must add up to the total), or **one person pays**. Each roommate's share has its own Paid/Unpaid status; each bill shows total, paid, remaining, and an overall status of Unpaid, Partially paid, or Paid. **Monthly** bills create next month's copy (everyone unpaid) once fully paid. |
 | **Household Purchases** | Log shared supplies (item, cost, date, who paid). Edit or delete them. Shows each roommate's total. |
+| **Inventory** | Optionally tick **Track in inventory** when logging a purchase (quantity, unit, low-stock number). The Inventory page shows what's left with a progress bar and In stock / Running low / Out of stock. Use **Used one**, **Add one** (fix the count), or **Restock** (logs a new purchase, so its cost counts once toward whoever paid). Items running low appear on an automatic **Shopping list** on the Dashboard. |
 | **Next purchase** | The current roommate who has spent the **least on household purchases** (bills don't count) is recommended. Ties go to whoever bought something longest ago, then whoever joined first, then alphabetical order. The card explains why. |
 
 No real payments, bank accounts, or Venmo are involved.
@@ -35,6 +36,7 @@ app/
   page.tsx              Dashboard
   roommates/            Roommates page + forms
   bills/                Monthly Bills page, bill form (3 payment types), per-roommate shares
+  inventory/            Inventory page: counts, used/add/restock buttons
   purchases/            Household Purchases page + forms
   login/                Log in / sign up
   setup/                "Create your household" (first visit)
@@ -66,8 +68,8 @@ proxy.ts                Sends logged-out visitors to /login
 1. In the left sidebar, click **SQL Editor**, then **New query**.
 2. Open [`supabase/schema.sql`](supabase/schema.sql), copy **everything**, and paste it into the editor.
 3. Click **Run**. You should see "Success. No rows returned."
-4. Click **New query** again, paste everything from [`supabase/migrations/002_bill_shares.sql`](supabase/migrations/002_bill_shares.sql), and click **Run**.
-5. Optional check: click **Table Editor** in the sidebar. You should see `households`, `roommates`, `bills`, `bill_shares`, and `purchases`.
+4. Click **New query** again, paste everything from [`supabase/migrations/002_bill_shares.sql`](supabase/migrations/002_bill_shares.sql), and click **Run**. Then do the same with [`supabase/migrations/003_inventory.sql`](supabase/migrations/003_inventory.sql).
+5. Optional check: click **Table Editor** in the sidebar. You should see `households`, `roommates`, `bills`, `bill_shares`, `purchases`, and `inventory_items`.
 
 ### 3. Turn off email confirmation (simpler for a class project)
 

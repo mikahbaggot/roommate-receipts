@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { isSupabaseConfigured } from "./supabase/config";
 import { createClient } from "./supabase/server";
-import type { Bill, BillShare, BillWithShares, Household, Purchase, Roommate } from "./types";
+import type { Bill, BillShare, BillWithShares, Household, InventoryItem, Purchase, Roommate } from "./types";
 
 // The logged-in user's household, or a redirect to /login or /setup.
 // Row Level Security in Supabase also guarantees nobody can read another
@@ -34,7 +34,7 @@ export async function requireHousehold() {
 export async function loadHouseholdData() {
   const { supabase, household } = await requireHousehold();
 
-  const [roommates, bills, purchases, shares] = await Promise.all([
+  const [roommates, bills, purchases, shares, inventory] = await Promise.all([
     supabase
       .from("roommates")
       .select("id, name, is_active, removed_at, created_at")
@@ -52,7 +52,7 @@ export async function loadHouseholdData() {
       .overrideTypes<Bill[], { merge: false }>(),
     supabase
       .from("purchases")
-      .select("id, item_name, cost_cents, purchase_date, paid_by_roommate_id, created_at")
+      .select("id, item_name, cost_cents, purchase_date, paid_by_roommate_id, inventory_item_id, quantity, created_at")
       .eq("household_id", household.id)
       .order("purchase_date", { ascending: false })
       .order("created_at", { ascending: false })
@@ -62,9 +62,15 @@ export async function loadHouseholdData() {
       .select("id, bill_id, roommate_id, amount_cents, is_paid, paid_at")
       .eq("household_id", household.id)
       .overrideTypes<BillShare[], { merge: false }>(),
+    supabase
+      .from("inventory_items")
+      .select("id, name, unit, quantity, low_threshold, full_quantity, updated_at")
+      .eq("household_id", household.id)
+      .order("name")
+      .overrideTypes<InventoryItem[], { merge: false }>(),
   ]);
 
-  for (const result of [roommates, bills, purchases, shares]) {
+  for (const result of [roommates, bills, purchases, shares, inventory]) {
     if (result.error) throw new Error(friendlyDbError(result.error.message));
   }
 
@@ -85,6 +91,7 @@ export async function loadHouseholdData() {
     bills: billsWithShares,
     shares: shareList,
     purchases: purchases.data ?? [],
+    inventory: inventory.data ?? [],
   };
 }
 
@@ -92,6 +99,13 @@ export function friendlyDbError(message: string): string {
   if (/bill_shares|split_type|save_bill|set_share_paid|set_bill_paid/i.test(message) &&
       /does not exist|Could not find/i.test(message)) {
     return "The bill-splitting update hasn't been added to the database yet. Run supabase/migrations/002_bill_shares.sql in your Supabase project's SQL Editor.";
+  }
+  if (/inventory|save_purchase|delete_purchase|adjust_inventory|purchases\.quantity/i.test(message) &&
+      /does not exist|Could not find/i.test(message)) {
+    return "The inventory update hasn't been added to the database yet. Run supabase/migrations/003_inventory.sql in your Supabase project's SQL Editor.";
+  }
+  if (/inventory_items_household_name_idx/i.test(message)) {
+    return "You're already tracking an item with that name.";
   }
   if (/relation .* does not exist|Could not find the table/i.test(message)) {
     return "The database tables are missing. Run supabase/schema.sql in your Supabase project's SQL Editor.";

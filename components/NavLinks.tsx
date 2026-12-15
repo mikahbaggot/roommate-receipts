@@ -8,6 +8,7 @@ const links = [
   { href: "/roommates", label: "Roommates" },
   { href: "/bills", label: "Monthly Bills" },
   { href: "/purchases", label: "Household Purchases" },
+  { href: "/inventory", label: "Inventory" },
 ];
 
 export default function NavLinks() {

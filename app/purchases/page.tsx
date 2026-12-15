@@ -10,7 +10,7 @@ import { PurchaseForm, PurchaseRow } from "./PurchaseForms";
 export const metadata: Metadata = { title: "Household Purchases" };
 
 export default async function PurchasesPage() {
-  const { roommates, purchases } = await loadHouseholdData();
+  const { roommates, purchases, inventory } = await loadHouseholdData();
   const today = todayISO();
   const active = roommates.filter((r) => r.is_active);
 
@@ -49,7 +49,7 @@ export default async function PurchasesPage() {
             ) : (
               <ul className="divide-y divide-berry-100">
                 {purchases.map((p) => (
-                  <PurchaseRow key={p.id} purchase={p} roommates={roommates} today={today} />
+                  <PurchaseRow key={p.id} purchase={p} roommates={roommates} inventory={inventory} today={today} />
                 ))}
               </ul>
             )}
@@ -67,6 +67,7 @@ export default async function PurchasesPage() {
               <PurchaseForm
                 key={recommendation?.roommate.id}
                 roommates={active.map((r) => ({ id: r.id, name: r.name }))}
+                inventory={inventory}
                 today={today}
                 defaultPayerId={recommendation?.roommate.id}
               />

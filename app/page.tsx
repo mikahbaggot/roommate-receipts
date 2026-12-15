@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ContributionChart from "@/components/ContributionChart";
 import RecommendationCard from "@/components/RecommendationCard";
+import ShoppingList from "@/components/ShoppingList";
 import { Card, DueBadge, EmptyState, PaymentBadge, Stat } from "@/components/ui";
 import {
   SPLIT_LABELS,
@@ -16,7 +17,7 @@ import { loadHouseholdData } from "@/lib/data";
 import { formatCents, formatMonth, todayISO } from "@/lib/format";
 
 export default async function DashboardPage() {
-  const { household, roommates, bills, purchases } = await loadHouseholdData();
+  const { household, roommates, bills, purchases, inventory } = await loadHouseholdData();
   const today = todayISO();
   const month = formatMonth(today);
 
@@ -49,7 +50,15 @@ export default async function DashboardPage() {
         </h1>
       </div>
 
-      <RecommendationCard recommendation={recommendation} />
+      {/* Whose turn it is, next to what needs buying */}
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <RecommendationCard recommendation={recommendation} />
+        </div>
+        <div className="lg:col-span-2">
+          <ShoppingList inventory={inventory} />
+        </div>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat

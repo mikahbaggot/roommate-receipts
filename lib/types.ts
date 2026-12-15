@@ -52,7 +52,21 @@ export type Purchase = {
   cost_cents: number;
   purchase_date: string; // "YYYY-MM-DD"
   paid_by_roommate_id: string;
+  // Optional inventory tracking: this purchase added `quantity` of the item.
+  inventory_item_id: string | null;
+  quantity: number | null;
   created_at: string;
+};
+
+// A household item whose remaining count is tracked (toilet paper, soap...).
+export type InventoryItem = {
+  id: string;
+  name: string;
+  unit: string; // rolls, bottles, pods...
+  quantity: number;
+  low_threshold: number; // "Running low" at or below this
+  full_quantity: number; // count after the last restock (for the progress bar)
+  updated_at: string;
 };
 
 // What every Server Action returns to the form that called it.

@@ -2,7 +2,7 @@
 // easy to test and are shared by every page.
 
 import { daysBetween, formatCents, formatDate } from "./format";
-import type { Bill, BillShare, BillWithShares, Purchase, Roommate } from "./types";
+import type { Bill, BillShare, BillWithShares, InventoryItem, Purchase, Roommate } from "./types";
 
 // ---------- Equal shares ----------
 
@@ -243,4 +243,38 @@ export function billsInMonth<T extends Bill>(bills: T[], today: string): T[] {
 
 export function sumCents<T>(items: T[], pick: (item: T) => number): number {
   return items.reduce((total, item) => total + pick(item), 0);
+}
+
+// ---------- Inventory ----------
+
+export type StockStatus = "in-stock" | "low" | "out";
+
+export function stockStatus(item: InventoryItem): StockStatus {
+  if (item.quantity <= 0) return "out";
+  if (item.quantity <= item.low_threshold) return "low";
+  return "in-stock";
+}
+
+// How full the progress bar is (0-100), compared with the last restock.
+export function stockPercent(item: InventoryItem): number {
+  const full = Math.max(item.full_quantity, item.quantity, item.low_threshold + 1, 1);
+  return Math.round((item.quantity / full) * 100);
+}
+
+// Items that are running low or out, out-of-stock first.
+export function shoppingList(items: InventoryItem[]): InventoryItem[] {
+  return items
+    .filter((i) => stockStatus(i) !== "in-stock")
+    .sort((a, b) => a.quantity - b.quantity || a.name.localeCompare(b.name));
+}
+
+export function unitLabel(count: number, unit: string): string {
+  // "1 rolls" reads oddly, so use the singular for exactly one.
+  if (count !== 1) return `${count} ${unit}`;
+  const singular = /(x|ch|sh|ss)es$/i.test(unit)
+    ? unit.slice(0, -2) // boxes -> box
+    : /[^s]s$/i.test(unit)
+      ? unit.slice(0, -1) // rolls -> roll
+      : unit;
+  return `1 ${singular}`;
 }

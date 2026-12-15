@@ -284,9 +284,20 @@ export async function deleteBill(id: string): Promise<ActionResult> {
 
 // ---------- Household purchases ----------
 
+// Reads a whole number like "12" (for item counts). Returns null if invalid.
+function readCount(formData: FormData, key: string): number | null {
+  const text = readText(formData, key);
+  if (!/^\d{1,6}$/.test(text)) return null;
+  const n = Number(text);
+  return n <= 100_000 ? n : null;
+}
+
+// Saves a purchase. If "Track in inventory" is ticked, the same database call
+// also restocks the item, so the cost is recorded once (as this purchase)
+// and the count goes up by the quantity bought.
 export async function savePurchase(id: string | null, formData: FormData): Promise<ActionResult> {
   if (id !== null && !checkId(id)) return fail("Unknown purchase.");
-  const { supabase, householdId } = await getContext();
+  const { supabase } = await getContext();
 
   const itemName = readText(formData, "item_name");
   if (!itemName) return fail("Enter what was bought (for example, Toilet paper).");
@@ -302,31 +313,111 @@ export async function savePurchase(id: string | null, formData: FormData): Promi
   const paidBy = readText(formData, "paid_by_roommate_id");
   if (!checkId(paidBy)) return fail("Choose which roommate paid.");
 
-  const fields = {
-    item_name: itemName,
-    cost_cents: cost,
-    purchase_date: date,
-    paid_by_roommate_id: paidBy,
-  };
+  const track = formData.get("track_inventory") === "on";
+  let itemId: string | null = null;
+  let unit: string | null = null;
+  let lowThreshold: number | null = null;
+  let quantity: number | null = null;
 
-  const { error } =
-    id === null
-      ? await supabase.from("purchases").insert({ ...fields, household_id: householdId })
-      : await supabase
-          .from("purchases")
-          .update(fields)
-          .eq("id", id)
-          .eq("household_id", householdId);
+  if (track) {
+    quantity = readCount(formData, "quantity");
+    if (quantity === null || quantity < 1) return fail("Enter how many you bought, like 12.");
+    const chosen = readText(formData, "inventory_item_id");
+    if (chosen) {
+      if (!checkId(chosen)) return fail("Choose an inventory item.");
+      itemId = chosen;
+    } else {
+      if (itemName.length > 60) return fail("Keep tracked item names under 60 characters.");
+      unit = readText(formData, "unit");
+      if (!unit) return fail("Enter a unit, like rolls or bottles.");
+      if (unit.length > 20) return fail("Keep the unit under 20 characters.");
+      lowThreshold = readCount(formData, "low_threshold");
+      if (lowThreshold === null) return fail("Enter a low-stock number, like 4.");
+    }
+  }
+
+  const { error } = await supabase.rpc("save_purchase", {
+    p_purchase_id: id,
+    p_item_name: itemName,
+    p_cost_cents: cost,
+    p_purchase_date: date,
+    p_paid_by: paidBy,
+    p_track: track,
+    p_item_id: itemId,
+    p_unit: unit,
+    p_low_threshold: lowThreshold,
+    p_quantity: quantity,
+  });
   return error ? dbFail(error.message) : done();
 }
 
+// Deleting a tracked purchase also takes its units back out of inventory.
 export async function deletePurchase(id: string): Promise<ActionResult> {
   if (!checkId(id)) return fail("Unknown purchase.");
+  const { supabase } = await getContext();
+  const { error } = await supabase.rpc("delete_purchase", { p_purchase_id: id });
+  return error ? dbFail(error.message) : done();
+}
+
+// ---------- Inventory ----------
+
+function readItemFields(formData: FormData) {
+  const name = readText(formData, "name");
+  if (!name) return fail("Enter the item name, like Toilet paper.");
+  if (name.length > 60) return fail("Keep the item name under 60 characters.");
+  const unit = readText(formData, "unit");
+  if (!unit) return fail("Enter a unit, like rolls or bottles.");
+  if (unit.length > 20) return fail("Keep the unit under 20 characters.");
+  const lowThreshold = readCount(formData, "low_threshold");
+  if (lowThreshold === null) return fail("Enter a low-stock number, like 4.");
+  return { name, unit, low_threshold: lowThreshold };
+}
+
+// Start tracking something you already have at home (no money recorded).
+export async function addInventoryItem(formData: FormData): Promise<ActionResult> {
+  const { supabase, householdId } = await getContext();
+  const fields = readItemFields(formData);
+  if ("ok" in fields) return fields;
+  const quantity = readCount(formData, "quantity");
+  if (quantity === null) return fail("Enter how many you have now (0 or more).");
+  const { error } = await supabase.from("inventory_items").insert({
+    ...fields,
+    household_id: householdId,
+    quantity,
+    full_quantity: quantity,
+  });
+  return error ? dbFail(error.message) : done();
+}
+
+export async function updateInventoryItem(id: string, formData: FormData): Promise<ActionResult> {
+  if (!checkId(id)) return fail("Unknown item.");
+  const { supabase, householdId } = await getContext();
+  const fields = readItemFields(formData);
+  if ("ok" in fields) return fields;
+  const { error } = await supabase
+    .from("inventory_items")
+    .update({ ...fields, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("household_id", householdId);
+  return error ? dbFail(error.message) : done();
+}
+
+// Stops tracking an item. Its purchases (and their costs) are kept.
+export async function deleteInventoryItem(id: string): Promise<ActionResult> {
+  if (!checkId(id)) return fail("Unknown item.");
   const { supabase, householdId } = await getContext();
   const { error } = await supabase
-    .from("purchases")
+    .from("inventory_items")
     .delete()
     .eq("id", id)
     .eq("household_id", householdId);
+  return error ? dbFail(error.message) : done();
+}
+
+// "Used one" (-1) or fix the count (+1). This never records any money.
+export async function adjustInventory(id: string, change: 1 | -1): Promise<ActionResult> {
+  if (!checkId(id) || (change !== 1 && change !== -1)) return fail("Unknown item.");
+  const { supabase } = await getContext();
+  const { error } = await supabase.rpc("adjust_inventory", { p_item_id: id, p_change: change });
   return error ? dbFail(error.message) : done();
 }

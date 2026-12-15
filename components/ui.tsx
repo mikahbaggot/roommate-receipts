@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { BillStatus, PaymentStatus } from "@/lib/calc";
+import type { BillStatus, PaymentStatus, StockStatus } from "@/lib/calc";
 
 // Shared Tailwind class strings so every page looks consistent.
 export const btn = {
@@ -149,6 +149,24 @@ export function PaymentBadge({ status }: { status: PaymentStatus }) {
 export function DueBadge({ status }: { status: BillStatus }) {
   if (status !== "overdue" && status !== "due-soon") return null;
   return <StatusBadge status={status} />;
+}
+
+const stockStyles: Record<StockStatus, { label: string; className: string }> = {
+  "in-stock": { label: "In stock", className: "bg-berry-100 text-berry-800" },
+  low: { label: "Running low", className: "bg-white text-berry-700 ring-1 ring-berry-400" },
+  out: { label: "Out of stock", className: "bg-red-50 text-red-700 ring-1 ring-red-200" },
+};
+
+// Inventory status: In stock, Running low, or Out of stock.
+export function StockBadge({ status }: { status: StockStatus }) {
+  const s = stockStyles[status];
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.className}`}
+    >
+      {s.label}
+    </span>
+  );
 }
 
 export function Badge({ children }: { children: ReactNode }) {
