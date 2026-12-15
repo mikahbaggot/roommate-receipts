@@ -110,7 +110,7 @@ export function RoommateRow({ contribution }: { contribution: Contribution }) {
         <span
           aria-hidden
           className={`grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold ${
-            roommate.is_active ? "bg-sage-100 text-sage-800" : "bg-stone-100 text-stone-500"
+            roommate.is_active ? "bg-berry-100 text-berry-800" : "bg-stone-100 text-stone-500"
           }`}
         >
           {roommate.name.slice(0, 1).toUpperCase()}

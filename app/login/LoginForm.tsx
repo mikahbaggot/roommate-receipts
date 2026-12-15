@@ -46,11 +46,11 @@ export default function LoginForm({ nextPath }: { nextPath: string }) {
 
   const isSignIn = mode === "signin";
   const input =
-    "mt-2 w-full rounded-lg border border-stone-300 px-3 py-2.5 outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-200";
+    "mt-1.5 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 outline-none transition-shadow focus:border-berry-400 focus:ring-4 focus:ring-berry-100";
 
   return (
     <div>
-      <h1 className="text-3xl font-bold tracking-tight text-stone-900">
+      <h1 className="text-3xl font-extrabold tracking-tight text-berry-700">
         {isSignIn ? "Log in" : "Create an account"}
       </h1>
       <p className="mt-1 text-sm text-stone-600">
@@ -61,10 +61,10 @@ export default function LoginForm({ nextPath }: { nextPath: string }) {
 
       <form
         onSubmit={handleSubmit}
-        className="mt-6 space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200"
+        className="mt-6 space-y-4 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-berry-100"
       >
         <div>
-          <label htmlFor="email" className="block text-sm font-medium">
+          <label htmlFor="email" className="block text-sm font-medium text-stone-700">
             Email
           </label>
           <input
@@ -78,7 +78,7 @@ export default function LoginForm({ nextPath }: { nextPath: string }) {
           />
         </div>
         <div>
-          <label htmlFor="password" className="block text-sm font-medium">
+          <label htmlFor="password" className="block text-sm font-medium text-stone-700">
             Password
           </label>
           <input
@@ -99,7 +99,7 @@ export default function LoginForm({ nextPath }: { nextPath: string }) {
         {error && (
           <p
             role="alert"
-            className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800 ring-1 ring-red-200"
           >
             {error}
           </p>
@@ -108,7 +108,7 @@ export default function LoginForm({ nextPath }: { nextPath: string }) {
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-lg bg-sage-700 py-2.5 shadow-sm font-semibold text-white hover:bg-sage-800 disabled:opacity-60"
+          className="w-full rounded-full bg-berry-700 py-3 font-semibold text-white shadow-sm transition-colors hover:bg-berry-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-berry-700 disabled:opacity-60"
         >
           {busy ? "Please wait…" : isSignIn ? "Log in" : "Sign up"}
         </button>
@@ -122,7 +122,7 @@ export default function LoginForm({ nextPath }: { nextPath: string }) {
             setMode(isSignIn ? "signup" : "signin");
             setError("");
           }}
-          className="font-semibold text-sage-700 hover:underline"
+          className="font-semibold text-berry-700 hover:underline"
         >
           {isSignIn ? "Create an account" : "Log in"}
         </button>

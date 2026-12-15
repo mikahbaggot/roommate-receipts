@@ -17,17 +17,17 @@ export default async function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-10 border-b border-stone-200 bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-10 border-b border-berry-100 bg-white/95 backdrop-blur">
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
         <div className="flex items-center justify-between gap-3 py-3">
           <Link href="/" className="flex items-center gap-2">
             <span
               aria-hidden
-              className="grid size-8 place-items-center rounded-lg bg-sage-600 text-sm font-bold text-white"
+              className="grid size-9 place-items-center rounded-2xl bg-berry-700 text-sm font-extrabold text-white shadow-sm ring-4 ring-berry-100"
             >
               RR
             </span>
-            <span className="text-lg font-bold tracking-tight text-sage-800">
+            <span className="text-lg font-extrabold tracking-tight text-berry-700">
               Roommate Receipts
             </span>
           </Link>
@@ -38,7 +38,7 @@ export default async function SiteHeader() {
               </span>
               <button
                 type="submit"
-                className="rounded-lg px-3 py-1.5 text-sm font-medium text-stone-600 hover:bg-stone-100"
+                className="rounded-full px-3.5 py-1.5 text-sm font-semibold text-berry-700 ring-1 ring-berry-200 transition-colors hover:bg-berry-50"
               >
                 Sign out
               </button>

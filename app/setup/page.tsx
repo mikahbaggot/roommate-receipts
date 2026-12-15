@@ -25,7 +25,7 @@ export default async function SetupPage() {
 
   return (
     <div className="mx-auto w-full max-w-lg py-4">
-      <h1 className="text-3xl font-bold tracking-tight text-stone-900">
+      <h1 className="text-3xl font-extrabold tracking-tight text-berry-700">
         Create your household
       </h1>
       <p className="mt-1 text-stone-600">

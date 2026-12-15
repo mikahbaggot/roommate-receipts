@@ -12,8 +12,8 @@ export default function ErrorPage({
   retry: () => void;
 }) {
   return (
-    <div className="mx-auto max-w-lg rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200">
-      <h1 className="text-xl font-bold text-stone-900">Something went wrong</h1>
+    <div className="mx-auto max-w-lg rounded-3xl bg-white p-6 shadow-soft ring-1 ring-berry-100">
+      <h1 className="text-xl font-extrabold text-berry-700">Something went wrong</h1>
       <p className="mt-2 text-stone-600">
         {error.message ||
           "We couldn't load your household. Check your internet connection and try again."}

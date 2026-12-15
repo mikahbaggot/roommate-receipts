@@ -42,8 +42,8 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm font-medium text-sage-700">{household.name}</p>
-        <h1 className="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
+        <p className="text-sm font-semibold uppercase tracking-wider text-berry-600">{household.name}</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-berry-700 sm:text-3xl">
           Dashboard
         </h1>
       </div>
@@ -52,6 +52,7 @@ export default async function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat
+          highlight
           label={`Monthly bills · ${month}`}
           value={formatCents(monthTotal)}
           note={
@@ -81,8 +82,8 @@ export default async function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-stone-900">Upcoming bills</h2>
-            <Link href="/bills" className="text-sm font-medium text-sage-700 hover:underline">
+            <h2 className="text-lg font-bold text-berry-700">Upcoming bills</h2>
+            <Link href="/bills" className="text-sm font-medium text-berry-700 hover:underline">
               All bills →
             </Link>
           </div>
@@ -97,7 +98,7 @@ export default async function DashboardPage() {
               action={bills.length === 0 ? { href: "/bills", label: "Add a bill" } : undefined}
             />
           ) : (
-            <ul className="divide-y divide-stone-100">
+            <ul className="divide-y divide-berry-100">
               {upcoming.map((bill) => (
                 <li key={bill.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
@@ -122,8 +123,8 @@ export default async function DashboardPage() {
 
         <Card className="lg:col-span-2">
           <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-stone-900">Purchase contributions</h2>
-            <Link href="/purchases" className="text-sm font-medium text-sage-700 hover:underline">
+            <h2 className="text-lg font-bold text-berry-700">Purchase contributions</h2>
+            <Link href="/purchases" className="text-sm font-medium text-berry-700 hover:underline">
               Purchases →
             </Link>
           </div>

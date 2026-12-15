@@ -33,7 +33,7 @@ export default async function PurchasesPage() {
         <div className="space-y-6 lg:col-span-2">
           <Card>
             <div className="mb-2 flex items-baseline justify-between gap-2">
-              <h2 className="text-lg font-semibold text-stone-900">All purchases</h2>
+              <h2 className="text-lg font-bold text-berry-700">All purchases</h2>
               <p className="text-sm text-stone-500">
                 {purchases.length} · <span className="tabular-nums">{formatCents(total)}</span>
               </p>
@@ -47,7 +47,7 @@ export default async function PurchasesPage() {
                 }
               />
             ) : (
-              <ul className="divide-y divide-stone-100">
+              <ul className="divide-y divide-berry-100">
                 {purchases.map((p) => (
                   <PurchaseRow key={p.id} purchase={p} roommates={roommates} today={today} />
                 ))}
@@ -58,7 +58,7 @@ export default async function PurchasesPage() {
 
         <div className="space-y-6">
           <Card>
-            <h2 className="mb-4 text-lg font-semibold text-stone-900">Log a purchase</h2>
+            <h2 className="mb-4 text-lg font-bold text-berry-700">Log a purchase</h2>
             {active.length === 0 ? (
               <p className="text-sm text-stone-600">
                 Add at least one roommate before logging purchases.
@@ -74,7 +74,7 @@ export default async function PurchasesPage() {
           </Card>
           {chartData.length > 0 && (
             <Card>
-              <h2 className="mb-4 text-lg font-semibold text-stone-900">Who has contributed</h2>
+              <h2 className="mb-4 text-lg font-bold text-berry-700">Who has contributed</h2>
               <ContributionChart data={chartData} highlightId={recommendation?.roommate.id} />
             </Card>
           )}

@@ -14,7 +14,7 @@ export default function NavLinks() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main" className="-mx-1 flex flex-wrap gap-1 pb-2 text-sm">
+    <nav aria-label="Main" className="-mx-1 flex flex-wrap gap-1.5 pb-3 text-sm">
       {links.map((link) => {
         const active =
           link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
@@ -23,10 +23,10 @@ export default function NavLinks() {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={`shrink-0 rounded-lg px-3 py-2 font-medium transition-colors ${
+            className={`shrink-0 rounded-full px-4 py-2 font-semibold transition-colors ${
               active
-                ? "bg-sage-100 text-sage-800"
-                : "text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+                ? "bg-berry-700 text-white shadow-sm"
+                : "text-berry-700 hover:bg-berry-50"
             }`}
           >
             {link.label}

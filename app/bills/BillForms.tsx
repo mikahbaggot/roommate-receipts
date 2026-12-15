@@ -111,7 +111,7 @@ export function BillForm({
           type="checkbox"
           name="is_recurring"
           defaultChecked={bill?.is_recurring ?? false}
-          className="mt-0.5 size-4 accent-sage-700"
+          className="mt-0.5 size-4 accent-berry-700"
         />
         <span>
           <span className="font-medium">Repeats every month</span>

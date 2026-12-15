@@ -52,7 +52,7 @@ export default async function BillsPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>
-            <h2 className="mb-2 text-lg font-semibold text-stone-900">Unpaid</h2>
+            <h2 className="mb-2 text-lg font-bold text-berry-700">Unpaid</h2>
             {unpaid.length === 0 ? (
               <EmptyState
                 title={bills.length === 0 ? "No bills yet" : "All bills are paid"}
@@ -63,7 +63,7 @@ export default async function BillsPage() {
                 }
               />
             ) : (
-              <ul className="divide-y divide-stone-100">
+              <ul className="divide-y divide-berry-100">
                 {unpaid.map((bill) => (
                   <BillRow
                     key={bill.id}
@@ -79,8 +79,8 @@ export default async function BillsPage() {
 
           {paid.length > 0 && (
             <Card>
-              <h2 className="mb-2 text-lg font-semibold text-stone-900">Paid</h2>
-              <ul className="divide-y divide-stone-100">
+              <h2 className="mb-2 text-lg font-bold text-berry-700">Paid</h2>
+              <ul className="divide-y divide-berry-100">
                 {paid.map((bill) => (
                   <BillRow
                     key={bill.id}
@@ -96,7 +96,7 @@ export default async function BillsPage() {
         </div>
 
         <Card className="h-fit">
-          <h2 className="mb-4 text-lg font-semibold text-stone-900">Add a bill</h2>
+          <h2 className="mb-4 text-lg font-bold text-berry-700">Add a bill</h2>
           <BillForm
             roommates={active.map((r) => ({ id: r.id, name: r.name }))}
             today={today}

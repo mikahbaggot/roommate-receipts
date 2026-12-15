@@ -23,25 +23,25 @@ export default function ContributionChart({
         return (
           <li key={d.roommate.id}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="font-medium text-stone-800">
+              <span className="font-semibold text-stone-800">
                 {d.roommate.name}
                 {!d.roommate.is_active && (
                   <span className="ml-1 font-normal text-stone-500">(former)</span>
                 )}
                 {highlighted && (
-                  <span className="ml-2 rounded-full bg-sage-100 px-2 py-0.5 text-xs font-semibold text-sage-800">
+                  <span className="ml-2 rounded-full bg-berry-700 px-2 py-0.5 text-xs font-bold text-white">
                     Next up
                   </span>
                 )}
               </span>
               <span className="tabular-nums text-stone-600">
                 {formatCents(d.purchaseCents)}
-                <span className="ml-1 text-stone-400">· {share}%</span>
+                <span className="ml-1 text-stone-500">· {share}%</span>
               </span>
             </div>
-            <div className="mt-1.5 h-3 overflow-hidden rounded-full bg-cream-dark">
+            <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-berry-50 ring-1 ring-inset ring-berry-100">
               <div
-                className={`h-full rounded-full ${highlighted ? "bg-sage-400" : "bg-sage-600"}`}
+                className={`h-full rounded-full ${highlighted ? "bg-berry-700" : "bg-berry-400 ring-1 ring-inset ring-berry-500"}`}
                 style={{ width: `${Math.max(percentOfMax, d.purchaseCents > 0 ? 2 : 0)}%` }}
               />
             </div>

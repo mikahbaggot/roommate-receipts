@@ -93,7 +93,7 @@ export function QuickFill({
           key={option}
           type="button"
           onClick={() => onPick(option)}
-          className="rounded-full bg-sage-50 px-2.5 py-1 text-xs font-medium text-sage-800 ring-1 ring-sage-200 hover:bg-sage-100"
+          className="rounded-full bg-berry-50 px-2.5 py-1 text-xs font-medium text-berry-800 ring-1 ring-berry-200 hover:bg-berry-100"
         >
           {option}
         </button>

@@ -10,7 +10,7 @@ export default function SetupForm() {
   return (
     <form
       onSubmit={onSubmit}
-      className="mt-6 space-y-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200"
+      className="mt-6 space-y-5 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-berry-100"
     >
       <div>
         <label htmlFor="name" className={field.label}>
